@@ -20,11 +20,14 @@ jobs:
           sed -i 's/build-tools;{[^}]*}/build-tools;34.0.0/g' "$TARGET"
           sed -i "s/'build-tools;{}'.format([^)]*)/'build-tools;34.0.0'/g" "$TARGET"
           sed -i 's/38\.0\.0rc2/34.0.0/g' "$TARGET"
+          export PIP_ONLY_BINARY=":none:"
+          export PIP_CONSTRAINT=""
           yes | buildozer -v android debug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: package
           path: bin/*.apk
+
 
 
