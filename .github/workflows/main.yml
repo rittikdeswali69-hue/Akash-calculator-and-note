@@ -17,6 +17,7 @@ jobs:
           pip3 install --upgrade buildozer cython==0.29.33 virtualenv
       - name: Build with Buildozer
         run: |
+          sed -i 's/build-tools;{self.android_build_tools_version}/build-tools;34.0.0/g' $(python3 -c "import buildozer, os; print(os.path.join(os.path.dirname(buildozer.__file__), 'targets/android.py'))") 2>/dev/null || true
           yes | buildozer -v android debug
       - name: Upload APK
         uses: actions/upload-artifact@v4
