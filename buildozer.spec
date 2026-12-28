@@ -1,5 +1,5 @@
 [app]
-title = My Kivy App
+title = Akash Steel Calculator
 package.name = mykivyapp
 package.domain = org.example
 source.dir = .
