@@ -5,7 +5,7 @@ from datetime import datetime
 
 from kivy.app import App
 from kivy.core.window import Window
-from kivy.graphics import Color, RoundedRectangle
+from kivy.graphics import Color, Rectangle, RoundedRectangle
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.floatlayout import FloatLayout
@@ -13,6 +13,7 @@ from kivy.uix.image import Image
 from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
+from kivy.uix.widget import Widget
 from kivy.utils import get_color_from_hex as hexc
 
 BG = hexc("#FEFAFD")
@@ -38,12 +39,13 @@ class Pill(Button):
     def draw(self, *args):
         w, h = self.size
         if not self.wide:
-            w, h = min(w, h * 1.15), min(h, w / 1.15)
+            h = min(h * 0.75, w * 0.66 / 1.15)
+            w = h * 1.15
         self.shape.size = (w, h)
         self.shape.pos = (self.center_x - w / 2, self.center_y - h / 2)
         self.shape.radius = [h / 2]
         k = 0.82 if self.state == "down" else 1
-        self.paint.rgba = [c * k for c in self.fill[:3]] + [1]
+        self.paint.rgba = [c * k for c in self.fill[:3]] + [self.fill[3]]
 
 
 def page():
@@ -95,7 +97,7 @@ class AkashSteelApp(App):
             body.add_widget(pages[btn.text])
 
         for name in pages:
-            bar.add_widget(Pill(show, text=name))
+            bar.add_widget(Pill(show, fill=(0, 0, 0, 0), text=name))
         body.add_widget(pages["Calc"])
         main.add_widget(bar)
         main.add_widget(body)
@@ -104,20 +106,29 @@ class AkashSteelApp(App):
 
     # Calculator
     def calc_page(self):
-        layout = page()
+        layout = BoxLayout(orientation="vertical", padding=(8, 0, 8, 12))
         self.display = field(readonly=True, halign="right",
-                             font_size="44sp", size_hint_y=1.6,
+                             font_size="56sp", size_hint_y=0.54,
+                             padding=(20, 60, 20, 0),
                              background_normal="", background_active="",
                              background_color=(0, 0, 0, 0),
                              foreground_color=DARK)
         layout.add_widget(self.display)
+        line_box = Widget(size_hint_y=None, height=2)
+        with line_box.canvas:
+            Color(0.9, 0.89, 0.9, 1)
+            bar = Rectangle()
+        line_box.bind(pos=lambda w, v: setattr(bar, "pos", v),
+                      size=lambda w, v: setattr(bar, "size", v))
+        layout.add_widget(line_box)
+        keys = BoxLayout(orientation="vertical", size_hint_y=0.46)
         rows = (("AC", "⌫", "+/−", "÷"),
                 ("7", "8", "9", "×"),
                 ("4", "5", "6", "−"),
                 ("1", "2", "3", "+"),
                 ("%", "0", ".", "="))
         for row in rows:
-            line = BoxLayout(spacing=10)
+            line = BoxLayout()
             for key in row:
                 fill, color = NUM, DARK
                 if key in ("AC", "⌫", "+/−", "÷", "×", "−", "+"):
@@ -128,7 +139,8 @@ class AkashSteelApp(App):
                 line.add_widget(Pill(self.press, fill, wide=False,
                                      text=key, color=color,
                                      font_size="30sp", **extra))
-            layout.add_widget(line)
+            keys.add_widget(line)
+        layout.add_widget(keys)
         return layout
 
     def press(self, btn):
@@ -268,4 +280,5 @@ class AkashSteelApp(App):
 
 
 AkashSteelApp().run()
+
 
