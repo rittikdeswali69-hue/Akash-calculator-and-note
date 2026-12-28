@@ -1,47 +1,38 @@
 import json
 import os
-import traceback
 from datetime import datetime
 
 from kivy.app import App
-from kivy.base import ExceptionHandler, ExceptionManager
 from kivy.core.window import Window
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
+from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.image import Image
 from kivy.uix.label import Label
-from kivy.uix.popup import Popup
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 
-
-class ShowError(ExceptionHandler):
-    shown = False
-
-    def handle_exception(self, error):
-        if not self.shown:
-            self.shown = True
-            text = "".join(traceback.format_exception(
-                type(error), error, error.__traceback__))
-            Popup(title="Error", content=Label(
-                text=text[-1500:],
-                text_size=(Window.width * 0.8, None))).open()
-        return ExceptionManager.PASS
-
-
-ExceptionManager.add_handler(ShowError())
+DARK = (0.15, 0.15, 0.18, 0.75)
+BLUE = (0, 0.45, 0.85, 0.85)
+ORANGE = (0.95, 0.55, 0, 0.85)
+PRESSED = (0.6, 0.6, 0.65, 0.9)
 
 
 def page():
     return BoxLayout(orientation="vertical", padding=10, spacing=8)
 
 
-def button(text, action, **kwargs):
-    btn = Button(text=text, **kwargs)
-    btn.bind(on_release=action)
+def button(text, action, color=DARK, **kwargs):
+    btn = Button(text=text, background_normal="", background_down="",
+                 background_color=color, **kwargs)
+    btn.bind(state=lambda b, s: setattr(
+        b, "background_color", PRESSED if s == "down" else color))
+    btn.bind(on_press=action)
     return btn
 
 
-class AkashSteelWorkApp(App):
+class AkashSteelApp(App):
+    title = "Akash Steel Calculator"
 
     def build(self):
         Window.softinput_mode = "below_target"
@@ -51,8 +42,13 @@ class AkashSteelWorkApp(App):
             "Window": self.window_page(),
             "Notes": self.notes_page(),
         }
-        root = BoxLayout(orientation="vertical")
-        bar = BoxLayout(size_hint_y=0.08)
+        root = FloatLayout()
+        photo = os.path.join(self.directory, "background.jpg")
+        if os.path.exists(photo):
+            root.add_widget(Image(source=photo, fit_mode="cover",
+                                  opacity=0.6))
+        main = BoxLayout(orientation="vertical")
+        bar = BoxLayout(size_hint_y=0.08, spacing=2)
         body = BoxLayout()
 
         def show(btn):
@@ -60,24 +56,27 @@ class AkashSteelWorkApp(App):
             body.add_widget(pages[btn.text])
 
         for name in pages:
-            bar.add_widget(button(name, show))
-        root.add_widget(bar)
-        root.add_widget(body)
+            bar.add_widget(button(name, show, BLUE))
         body.add_widget(pages["Calc"])
+        main.add_widget(bar)
+        main.add_widget(body)
+        root.add_widget(main)
         return root
 
     # Calculator
     def calc_page(self):
         layout = page()
         self.display = TextInput(readonly=True, multiline=False,
-                                 halign="right", font_size="32sp")
+                                 halign="right", font_size="36sp")
         layout.add_widget(self.display)
-        for row in ("789/", "456*", "123-", "C0.+"):
+        for row in ("789÷", "456×", "123-", "C0.+"):
             line = BoxLayout(spacing=5)
             for key in row:
-                line.add_widget(button(key, self.press, font_size="24sp"))
+                color = ORANGE if key in "÷×-+" else DARK
+                line.add_widget(button(key, self.press, color,
+                                       font_size="30sp"))
             layout.add_widget(line)
-        layout.add_widget(button("=", self.equal, font_size="28sp"))
+        layout.add_widget(button("=", self.equal, BLUE, font_size="34sp"))
         return layout
 
     def press(self, btn):
@@ -88,14 +87,15 @@ class AkashSteelWorkApp(App):
 
     def equal(self, btn):
         try:
-            self.display.text = str(eval(self.display.text))
+            expr = self.display.text.replace("×", "*").replace("÷", "/")
+            self.display.text = f"{eval(expr):.12g}"
         except Exception:
             self.display.text = "Error"
 
     # Window bill
     def window_page(self):
         layout = page()
-        layout.add_widget(Label(text="AKASH STEEL WORK - WINDOW"))
+        layout.add_widget(Label(text="AKASH STEEL WORK - WINDOW", bold=True))
         self.w = TextInput(hint_text="Width (inch)",
                            input_filter="float", multiline=False)
         self.h = TextInput(hint_text="Height (inch)",
@@ -106,11 +106,10 @@ class AkashSteelWorkApp(App):
                            input_filter="float", multiline=False)
         for box in (self.w, self.h, self.q, self.r):
             layout.add_widget(box)
-        layout.add_widget(button("Calculate Bill", self.calculate))
-        self.result = Label(text="Result will show here",
-                            size_hint_y=2)
+        layout.add_widget(button("Calculate Bill", self.calculate, BLUE))
+        self.result = Label(text="Result will show here", size_hint_y=2)
         layout.add_widget(self.result)
-        layout.add_widget(button("Save to Notes", self.save_bill))
+        layout.add_widget(button("Save to Notes", self.save_bill, ORANGE))
         return layout
 
     def calculate(self, btn):
@@ -131,6 +130,7 @@ class AkashSteelWorkApp(App):
     def save_bill(self, btn):
         if "Total Bill" in self.result.text:
             self.add_note(self.result.text)
+            self.result.text = "Saved to Notes!"
 
     # Notes
     def notes_page(self):
@@ -138,7 +138,7 @@ class AkashSteelWorkApp(App):
         self.note = TextInput(hint_text="Write a note here...",
                               size_hint_y=0.25)
         layout.add_widget(self.note)
-        layout.add_widget(button("Add Note", self.add_typed,
+        layout.add_widget(button("Add Note", self.add_typed, BLUE,
                                  size_hint_y=0.12))
         scroll = ScrollView()
         self.notes_label = Label(size_hint_y=None, halign="left")
@@ -176,5 +176,5 @@ class AkashSteelWorkApp(App):
             or "No notes saved yet.")
 
 
-AkashSteelWorkApp().run()
+AkashSteelApp().run()
 
