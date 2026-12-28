@@ -205,7 +205,15 @@ class AkashApp(TabbedPanel):
 class AkashSteelWorkApp(App):
 
   def build(self):
-    return AkashApp()
+    try:
+      return AkashApp()
+    except Exception:
+      import traceback
+      from kivy.core.window import Window
+      return Label(
+          text=traceback.format_exc(),
+          text_size=(Window.width, None),
+      )
 
 
 if __name__ == "__main__":
